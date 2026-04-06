@@ -1,0 +1,218 @@
+// 🚀 ULTRA FINAL VERSION (PROXY SAAS + ADMIN + API KEY + ROTATION READY)
+
+// ================= FRONTEND =================
+import { useEffect, useState } from "react";
+import { initializeApp } from "firebase/app";
+import {
+  getAuth,
+  signInWithPopup,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signOut,
+} from "firebase/auth";
+
+const firebaseConfig = {
+  apiKey: "YOUR_KEY",
+  authDomain: "YOUR_DOMAIN",
+  projectId: "YOUR_PROJECT",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    onAuthStateChanged(auth, async (u) => {
+      setUser(u);
+      if (u) {
+        const res = await fetch("http://localhost:3001/user?email=" + u.email);
+        const d = await res.json();
+        setData(d);
+      }
+    });
+  }, []);
+
+  const login = () => signInWithPopup(auth, provider);
+  const logout = () => signOut(auth);
+
+  return (
+    <div className="bg-black text-white min-h-screen">
+      <div className="flex justify-between p-5 border-b border-gray-800">
+        <h1>Proxy5G</h1>
+        {!user ? (
+          <button onClick={login}>Login</button>
+        ) : (
+          <div className="flex gap-4">
+            <span>{user.email}</span>
+            <button onClick={logout}>Logout</button>
+          </div>
+        )}
+      </div>
+
+      {!user ? (
+        <Landing login={login} />
+      ) : data?.plan !== "active" ? (
+        <Payment user={user} />
+      ) : (
+        <Dashboard user={user} data={data} />
+      )}
+    </div>
+  );
+}
+
+function Landing({ login }) {
+  return (
+    <section className="text-center py-20">
+      <h1 className="text-5xl font-bold">5G Mobile Proxy</h1>
+      <button onClick={login} className="mt-6 bg-green-500 px-6 py-3">
+        Start
+      </button>
+    </section>
+  );
+}
+
+function Dashboard({ user, data }) {
+  const [proxy, setProxy] = useState(null);
+
+  const generate = async (country) => {
+    const res = await fetch(
+      `http://localhost:3001/generate?key=${data.apiKey}&country=${country}`
+    );
+    const d = await res.json();
+    setProxy(d);
+  };
+
+  return (
+    <div className="p-10">
+      <h2>Dashboard</h2>
+
+      <div className="mb-4">API KEY: {data.apiKey}</div>
+
+      <div className="grid md:grid-cols-3 gap-6">
+        {["USA", "Canada", "Germany"].map((c) => (
+          <button
+            key={c}
+            onClick={() => generate(c)}
+            className="bg-gray-900 p-6"
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      {proxy && (
+        <div className="mt-6 bg-gray-900 p-6">
+          <p>{proxy.ip}:{proxy.port}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Payment({ user }) {
+  const [inv, setInv] = useState(null);
+
+  const pay = async () => {
+    const res = await fetch("http://localhost:3001/pay?email=" + user.email);
+    const d = await res.json();
+    setInv(d);
+  };
+
+  return (
+    <div className="p-10 text-center">
+      <h2>Payment</h2>
+      <button onClick={pay}>Pay $200</button>
+
+      {inv && (
+        <div>
+          <p>BTC: {inv.address}</p>
+          <p>Amount: {inv.amount}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ================= BACKEND =================
+/*
+const express = require('express');
+const app = express();
+const crypto = require('crypto');
+
+const users = {};
+
+function genKey() {
+  return crypto.randomBytes(16).toString('hex');
+}
+
+app.get('/user', (req, res) => {
+  const email = req.query.email;
+
+  if (!users[email]) {
+    users[email] = {
+      plan: 'free',
+      apiKey: genKey()
+    };
+  }
+
+  res.json(users[email]);
+});
+
+app.get('/pay', (req, res) => {
+  const email = req.query.email;
+
+  const invoice = {
+    address: 'bc1xxx...',
+    amount: 0.003
+  };
+
+  users[email].invoice = invoice;
+
+  res.json(invoice);
+});
+
+app.get('/check', (req, res) => {
+  const email = req.query.email;
+
+  users[email].plan = 'active';
+
+  res.json({ ok: true });
+});
+
+app.get('/generate', (req, res) => {
+  const key = req.query.key;
+
+  const user = Object.values(users).find(u => u.apiKey === key);
+
+  if (!user || user.plan !== 'active') {
+    return res.json({ error: 'unauthorized' });
+  }
+
+  res.json({
+    ip: '185.99.' + Math.floor(Math.random()*255),
+    port: 10000 + Math.floor(Math.random()*5000)
+  });
+});
+
+// ROTATION ENDPOINT
+app.get('/rotate', (req, res) => {
+  res.json({ status: 'rotated new ip' });
+});
+
+// ADMIN PANEL
+app.get('/admin', (req, res) => {
+  res.json(users);
+});
+
+app.listen(3001);
+*/
+
+// ================= REAL FINAL STEP =================
+// 🔥 sambungkan ke proxy asli (modem / provider)
+// 🔥 pakai MongoDB
+// 🔥 deploy VPS
+// 🔥 integrasi NOWPayments untuk auto crypto
